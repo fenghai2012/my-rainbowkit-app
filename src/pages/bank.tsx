@@ -7,6 +7,31 @@ import { formatEther } from 'viem';
 import deployedContracts from '../constants/deployedContracts';
 import { useBankRead, useBankWrite } from '../hooks/useBank';
 import { useState } from 'react';
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@/components/ui/alert";
+
 
 const Bank: NextPage = () => {
   // 获取当前登录的钱包地址
@@ -18,14 +43,13 @@ const Bank: NextPage = () => {
     if (admin.isPending) {
       return '加载中...';
     }
-
     if (admin.error) {
       return <span className="text-red-500">获取失败</span>; 
     }
-  
     if (!admin.data) {
       return '无数据';
     }
+    
     return admin.data as string;
   };
 
@@ -37,16 +61,13 @@ const Bank: NextPage = () => {
     if (bankBalance.isPending) {
       return '加载中...';
     }
-
     if (bankBalance.error) {
       return <span className="text-red-500">获取失败</span>; 
     }
-  
     const data = bankBalance.data;
     if (!data) {
       return '无数据';
     }
-    
     const formattedValue = formatEther(data.value); 
     return `${formattedValue} ${data.symbol}`;
   };
@@ -59,7 +80,6 @@ const Bank: NextPage = () => {
     if (topDepositors.isLoading){
       return <div className="animate-pulse">加载中...</div>;
     }
-
     if (topDepositors.error) {
       return <div className="text-red-500">获取失败</div>; 
     }
@@ -77,36 +97,27 @@ const Bank: NextPage = () => {
     }
 
     return (
-      <div className="overflow-hidden rounded-lg border border-gray-200 shadow-sm">
-        <table className="min-w-full divide-y divide-gray-200 bg-white">
-          <thead className="bg-gray-50">
-            <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">排名</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">地址</th>
-              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">存款金额</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-200">
-            {list.map((item, index) => (
-              <tr key={item.address} className="hover:bg-gray-50 transition-colors">
-                <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-blue-600">
-                  #{index + 1}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-600">
-                  {/* 缩略地址展示: 0x1234...abcd */}
-                  {`${item.address.slice(0, 6)}...${item.address.slice(-4)}`}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-right font-medium text-gray-900">
-                  {Number(formatEther(item.amount)).toFixed(4)} ETH
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <Table className="w-[600px]">
+        <TableCaption>展示存款排行前三</TableCaption>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-[100px]">排名</TableHead>
+            <TableHead>地址</TableHead>
+            <TableHead>存款金额</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {list.map((item, index) => (
+            <TableRow key={item.address}>
+              <TableCell className="font-medium">#{index + 1}</TableCell>
+              <TableCell>{`${item.address.slice(0, 6)}...${item.address.slice(-4)}`}</TableCell>
+              <TableCell>{Number(formatEther(item.amount)).toFixed(4)} ETH</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
     );
   };
-
 
   // 我的存款
   const walletDeposit = useBankRead('deposits', [walletAddress]);
@@ -117,13 +128,11 @@ const Bank: NextPage = () => {
         <div>加载中...</div>
       );
     }
-
     if (walletDeposit.error) {
       return (
         <div><span className="text-red-500">获取失败</span></div>
       ); 
     }
-  
     const data = walletDeposit.data;
     if (!data) {
       return (
@@ -132,8 +141,9 @@ const Bank: NextPage = () => {
     }
     
     return (
-      <div>
-        我的存款: {data ? formatEther(data) : '0'} ETH
+      <div className="flex items-center gap-2">       
+        <span className="text-green-600">{data ? formatEther(data) : '0'} ETH</span>
+        <Button variant="outline" onClick={() => walletDeposit.refetch()}>刷新</Button>
       </div>
     );
   };
@@ -141,7 +151,6 @@ const Bank: NextPage = () => {
 
   // 存入
   const { deposit, isPending: isDepositPending, isConfirming: isDepositConfirming, isSuccess: isDepositSuccess } = useBankWrite();
-
   // 定义一个状态来记录输入框里的钱
   const [amount, setAmount] = useState('');
   // 存款按钮的点击事件
@@ -157,23 +166,18 @@ const Bank: NextPage = () => {
   const depositDisplay = () => {
 
     return (
-      <div className="mt-6 p-4 border rounded-lg bg-gray-50">       
-        <input 
-          type="number" 
-          value={amount}
+      <div className="flex items-center gap-2">       
+        <Input className="border p-2 rounded mr-2 text-black w-128"
+          type="number"  
+          value={amount} 
           onChange={(e) => setAmount(e.target.value)}
-          placeholder="例如: 0.1"
-          className="border p-2 rounded mr-2 text-black"
-          disabled={isDepositPending || isDepositConfirming} 
-        />
+          placeholder="例如: 0.1" 
+          step="0.0001"
+          disabled={isDepositPending || isDepositConfirming} />
 
-        <button 
-          onClick={handleDepositClick}
-          disabled={isDepositPending || isDepositConfirming}
-          className="bg-blue-500 text-white px-4 py-2 rounded disabled:bg-gray-400"
-        >
+        <Button variant="default" onClick={handleDepositClick} disabled={isDepositPending || isDepositConfirming}>
           {isDepositPending ? '请在钱包确认...' : isDepositConfirming ? '交易打包中...' : '立即存款'}
-        </button>
+        </Button>
 
         {isDepositSuccess && <p className="text-green-500 mt-2">✅ 存款成功！</p>}
       </div>
@@ -192,22 +196,19 @@ const Bank: NextPage = () => {
   // 取款展示
   const withdrawDisplay = () => {
     return (
-      <div className="mt-4">
-        <button 
-          onClick={handleWithdrawClick}
-          // 逻辑：如果不是管理员，或者正在交易中，则禁用
-          disabled={walletAddress !== admin.data || isWithdrawPending || isWithdrawConfirming}
-          className={`px-4 py-2 rounded font-bold text-white ${walletAddress === admin.data ? 'bg-red-500 hover:bg-red-600' : 'bg-gray-300 cursor-not-allowed'}`}
-        >
+      <div className="flex items-center gap-2">
+        <Button variant="destructive" onClick={handleWithdrawClick}
+          disabled={walletAddress !== admin.data || isWithdrawPending || isWithdrawConfirming}>
           {isWithdrawPending ? '签名中...' : isWithdrawConfirming ? '交易中...' : '提取国库资金'}
-        </button>
-        
+        </Button>
         {walletAddress !== admin.data && walletAddress && (
           <p className="text-xs text-gray-400 mt-1">提示：您不是管理员，无权取款</p>
         )}
       </div>
     );
   };
+
+
 
   return (
     <div className={styles.container}>
@@ -218,42 +219,62 @@ const Bank: NextPage = () => {
       <main className={styles.main}>
         <ConnectButton />
         <h1 className={styles.title}>Bank Contract</h1>
-        <p className={styles.description}>Bank合约</p>
-        <div>
-          <h2>基础信息</h2>
-          <div>
-            <p>合约地址: {deployedContracts.Bank.address}</p>
-            <p>管理员地址: {getAdminDisplay()}</p>
-            <p>国库金额: {getBankBalanceDisplay()}   <button onClick={() => bankBalance.refetch()}>刷新国库金额</button></p>
-          </div>
-        </div>
 
-        <div>
-          <h2>存款排行</h2>
-          <div>{getTopDepositorsDisplay()}</div>
-        </div>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="text-left w-[120px]">功能</TableHead>
+              <TableHead>内容</TableHead>
+            </TableRow>
+          </TableHeader>
+          
+          <TableBody>
+            <TableRow>
+              <TableCell className="font-medium">基本信息</TableCell>
+              <TableCell>
+                <div className="flex items-center gap-2">
+                  <Alert className="w-256">
+                    <AlertDescription>
+                      <p>合约地址: {deployedContracts.Bank.address}</p>
+                      <p>管理员地址: {getAdminDisplay()}</p>
+                      <p>国库金额: {getBankBalanceDisplay()}</p>
+                      </AlertDescription>
+                  </Alert>
+                  <Button variant="outline" onClick={() => bankBalance.refetch()}>刷新</Button>
+                </div>
+              </TableCell>
+            </TableRow>
 
-        <div>
-          <h2>我的存款</h2>
-          <div>
-            {getWalletDepositDisplay()}
-            <button onClick={() => walletDeposit.refetch()}>刷新</button>
-          </div>
-        </div>
+            <TableRow>
+              <TableCell className="font-medium">存款排行</TableCell>
+              <TableCell>
+                {getTopDepositorsDisplay()}
+              </TableCell>
+            </TableRow>
 
-        <div>
-          <h2>存入</h2>
-          <div>
-            {depositDisplay()}
-          </div>
-        </div>
+            <TableRow>
+              <TableCell className="font-medium">我的存款</TableCell>
+              <TableCell>
+                {getWalletDepositDisplay()}
+              </TableCell>
+            </TableRow>
 
-        <div>
-          <h2>提取国库资金</h2>
-          <div>
-            {withdrawDisplay()}
-          </div>
-        </div>
+            <TableRow>
+              <TableCell className="font-medium">存入</TableCell>
+              <TableCell>
+                {depositDisplay()}
+              </TableCell>
+            </TableRow>
+
+            <TableRow>
+              <TableCell className="font-medium">提取资金</TableCell>
+              <TableCell>
+                {withdrawDisplay()}
+              </TableCell>
+            </TableRow>
+
+          </TableBody>
+        </Table>
 
       </main>
 
